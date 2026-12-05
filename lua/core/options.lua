@@ -107,8 +107,42 @@ end
 -- ======================== 额外优化配置 (补充) =============================
 -- 显示标签栏以查看当前打开的文件
 vim.opt.showtabline = 2        -- 始终显示标签栏
--- vim.opt.laststatus = 0         -- 隐藏状态栏（如果不需要）
-vim.opt.laststatus = 3         -- 全局状态栏（如果需要保留）
+-- 恢复默认状态栏（2 = 多窗口时显示，1 = 仅分屏时显示）
+-- 注意：VSCode 风格全局状态栏由 lualine 接管（laststatus=3），
+-- 但空启动时（无文件、lualine 尚未加载）不显示底部状态栏，保持画面干净。
+vim.opt.laststatus = 1
+
+-- 空缓冲区（如 Neovide 的 [Scratch]）隐藏状态栏与标签栏
+local empty_ui_group = vim.api.nvim_create_augroup("EmptyBufferUI", { clear = true })
+
+local function is_placeholder(bufnr)
+  local name = vim.api.nvim_buf_get_name(bufnr)
+  local ft = vim.bo[bufnr].filetype
+  local bt = vim.bo[bufnr].buftype
+  -- [Scratch] 是 Neovide 启动时的占位缓冲区名
+  local scratch = name == "" or name:match("Scratch") ~= nil
+  return scratch and (ft == "" or ft == "dashboard" or ft == "alpha") and bt == ""
+end
+
+local function refresh_empty_ui()
+  local placeholder = is_placeholder(0)
+
+  if placeholder then
+    vim.opt.laststatus = 1   -- 只有分屏时才显示状态栏
+    vim.opt.showtabline = 0  -- 隐藏顶部标签栏
+  else
+    vim.opt.laststatus = 3   -- 全局状态栏（lualine）
+    vim.opt.showtabline = 2  -- 始终显示标签栏
+  end
+end
+
+vim.api.nvim_create_autocmd({ "VimEnter", "BufEnter", "BufWinEnter", "FileType" }, {
+  group = empty_ui_group,
+  callback = refresh_empty_ui,
+})
+
+-- 启动时不等待事件，立即应用一次
+vim.schedule(refresh_empty_ui)
 
 -- 创建撤销文件目录（避免 undofile=true 报错）
 vim.fn.mkdir(vim.fn.stdpath("data") .. "/undo", "p")

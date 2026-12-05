@@ -70,6 +70,10 @@ if bracket then bracket.setup() end -- 括号匹配+自动缩进
 safe_require("modules.lsp")             -- LSP 基础配置
 safe_require("modules.clang-format")   -- Clang-format 配置
 
+-- 会话（工作区）自动保存/恢复
+local session = safe_require("modules.session")
+if session then session.setup() end
+
 -- ======================== 2. 全局鼠标行为优化 (全环境生效) =================
 -- 注：core.options 中若已定义，此处会覆盖，建议统一移到 core.options 中
 local mouse_opts = {

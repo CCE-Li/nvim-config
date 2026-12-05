@@ -31,6 +31,9 @@ return {
   
   -- 加载文件管理插件
   require("plugins.file"),
+
+  -- 加载边缘栏布局（VSCode 风格固定侧栏）
+  require("plugins.edgy"),
   
   }
 

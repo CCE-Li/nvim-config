@@ -1,5 +1,10 @@
 local uv = vim.uv or vim.loop
 
+local legacy_lsp_ok, legacy_lspconfig = pcall(require, "lspconfig")
+if not legacy_lsp_ok then
+  legacy_lspconfig = nil
+end
+
 if vim.fn.exists(":LspInfo") == 0 then
   vim.api.nvim_create_user_command("LspInfo", function()
     local bufnr = vim.api.nvim_get_current_buf()
@@ -284,9 +289,8 @@ if vim.lsp.config and vim.lsp.enable then
   vim.lsp.config("clangd", clangd_config)
   vim.lsp.enable("clangd")
 else
-  local ok, lspconfig = pcall(require, "lspconfig")
-  if ok then
-    lspconfig.clangd.setup(clangd_config)
+  if legacy_lspconfig then
+    legacy_lspconfig.clangd.setup(clangd_config)
   end
 end
 
@@ -405,9 +409,8 @@ if vim.lsp.config and vim.lsp.enable then
   vim.lsp.config("rust_analyzer", rust_analyzer_config)
   vim.lsp.enable("rust_analyzer")
 else
-  local ok, lspconfig = pcall(require, "lspconfig")
-  if ok and lspconfig.rust_analyzer then
-    lspconfig.rust_analyzer.setup(rust_analyzer_config)
+  if legacy_lspconfig and legacy_lspconfig.rust_analyzer then
+    legacy_lspconfig.rust_analyzer.setup(rust_analyzer_config)
   end
 end
 
@@ -418,14 +421,31 @@ for server, config in pairs(python_servers) do
     vim.lsp.config(server, config)
     vim.lsp.enable(server)
   else
-    local ok, lspconfig = pcall(require, "lspconfig")
-    if ok and lspconfig[server] then
-      lspconfig[server].setup(config)
+    if legacy_lspconfig and legacy_lspconfig[server] then
+      legacy_lspconfig[server].setup(config)
     end
   end
 end
 
 vim.o.updatetime = 300 -- 将鼠标悬停时间控制在0.3s
+
+-- LSP 附着通知：右上角弹出 "LSP attached: <server>"
+vim.api.nvim_create_autocmd("LspAttach", {
+  group = vim.api.nvim_create_augroup("LspAttachNotify", { clear = true }),
+  desc = "显示 LSP 附着提示",
+  callback = function(args)
+    local client = vim.lsp.get_client_by_id(args.data.client_id)
+    if not client then
+      return
+    end
+
+    vim.notify(
+      string.format("LSP attached: %s", client.name),
+      vim.log.levels.INFO,
+      { title = "LSP", timeout = 2000 }
+    )
+  end,
+})
 
 vim.diagnostic.config({
   update_in_insert = false,

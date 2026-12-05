@@ -1,4 +1,4 @@
-﻿-- ===========================================================================
+-- ===========================================================================
 -- Neovim 热键配置 (重构版)
 -- 核心原则：结构清晰 / 注释完整 / 兼容插入/普通模式 / 贴合编辑器习惯
 -- ===========================================================================
@@ -367,6 +367,16 @@ end
 vim.api.nvim_create_user_command("CloseCurrentEntry", function(opts)
   close_current_entry(opts.bang)
 end, { bang = true })
+
+-- -------------------------- 让 :exit 退出整个 Neovim -----------------------
+-- Neovim 内置的 :exit 等价于 :xit，只关闭当前窗口。
+-- 这里用 cnoreabbrev 把它重写为 :qa（退出全部）。
+-- 只在命令行模式且输入恰好是 "exit" 时展开，不影响：
+--   :exitx / :e / 搜索模式 /exit 等
+-- 如需保存并关闭当前窗口，仍可用 :xit 或 :wq
+vim.cmd([[cnoreabbrev <expr> exit getcmdtype() ==# ':' && getcmdline() ==# 'exit' ? 'qa' : 'exit']])
+-- 强制退出同理：:exit! -> :qa!（放弃所有未保存修改）
+vim.cmd([[cnoreabbrev <expr> exit! getcmdtype() ==# ':' && getcmdline() ==# 'exit!' ? 'qa!' : 'exit!']])
 
 -- ======================== 1. 基础编辑快捷键 (Ctrl+方向键/删除/撤销) ========
 local edit_mode = { "n", "i" } -- 同时生效于普通/插入模式
@@ -759,12 +769,26 @@ vim.keymap.set('n', '<F2>', ':NvimTreeToggle<CR>', vim.tbl_extend("force", map_o
 vim.keymap.set('i', '<F2>', '<Esc>:NvimTreeToggle<CR>a', vim.tbl_extend("force", map_opts, { desc = "切换 NvimTree（插入模式）" }))
 
 -- ======================== 7. 会话管理快捷键 ================================
--- Leader + s：保存会话
-vim.keymap.set("n", "<leader>ss", "<cmd>SessionSave<CR>", vim.tbl_extend("force", map_opts, { desc = "保存当前会话" }))
--- Leader + r：恢复会话
-vim.keymap.set("n", "<leader>sr", "<cmd>SessionRestore<CR>", vim.tbl_extend("force", map_opts, { desc = "恢复会话" }))
--- Leader + d：删除会话
-vim.keymap.set("n", "<leader>sd", "<cmd>SessionDelete<CR>", vim.tbl_extend("force", map_opts, { desc = "删除会话" }))
+-- 说明：SessionSave/SessionRestore/SessionDelete 并非内置命令，
+-- 这里统一转调 modules.session（退出时也会自动保存，详见 init.lua）
+local session_mod = function()
+  return require("modules.session")
+end
+
+-- Leader + ss：保存当前工作区
+vim.keymap.set("n", "<leader>ss", function()
+  session_mod().save(false)
+end, vim.tbl_extend("force", map_opts, { desc = "保存当前工作区" }))
+
+-- Leader + sr：恢复上次工作区
+vim.keymap.set("n", "<leader>sr", function()
+  session_mod().restore()
+end, vim.tbl_extend("force", map_opts, { desc = "恢复上次工作区" }))
+
+-- Leader + sd：删除已保存的工作区
+vim.keymap.set("n", "<leader>sd", function()
+  session_mod().delete()
+end, vim.tbl_extend("force", map_opts, { desc = "删除已保存的工作区" }))
 -- Leader + p：项目切换
 vim.keymap.set("n", "<leader>sp", "<cmd>Telescope projects<CR>", vim.tbl_extend("force", map_opts, { desc = "切换项目" }))
 

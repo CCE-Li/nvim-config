@@ -2,15 +2,26 @@ return {
   {
     "mrjones2014/smart-splits.nvim",
     event = "VeryLazy",
+    -- v3 配置结构：按功能分组（resize / move / swap / mux / log）
+    -- 迁移自 v2：default_amount -> resize.amount，at_edge -> move.at_edge
     opts = {
-      ignored_filetypes = {
-        "nofile",
-        "quickfix",
-        "prompt",
-      },
+      -- 顶层忽略列表：这些窗口不参与移动/缩放的几何计算
+      ignored_filetypes = { "NvimTree" },
       ignored_buftypes = { "nofile" },
-      default_amount = 3,
-      at_edge = "stop",
+
+      resize = {
+        amount = 3, -- 每次调整 3 格（乘以 v:count1）
+      },
+
+      move = {
+        at_edge = "stop", -- 到边缘时不环绕、不分屏，保持静止
+        -- 让 nofile / quickfix / prompt 类窗口不被光标切入
+        ignored_filetypes = {
+          "nofile",
+          "quickfix",
+          "prompt",
+        },
+      },
     },
     config = function(_, opts)
       local smart_splits = require("smart-splits")
@@ -53,6 +64,12 @@ return {
       map({ "n", "i", "t" }, "<A-J>", smart_splits.resize_down, "向下收缩/扩展窗格")
       map({ "n", "i", "t" }, "<A-K>", smart_splits.resize_up, "向上收缩/扩展窗格")
       map({ "n", "i", "t" }, "<A-L>", smart_splits.resize_right, "向右收缩/扩展窗格")
+
+      -- 侧栏 <-> 编辑区 焦点切换
+      -- <C-h>：跳到左侧栏；侧栏未打开时会先打开文件树
+      -- <C-l>：回到主编辑区
+      map({ "n", "i", "t" }, "<C-h>", panes.toggle_sidebar_focus, "切到左侧栏（未打开则自动打开）")
+      map({ "n", "i", "t" }, "<C-l>", panes.focus_main, "回到主编辑区")
 
       map("n", "<leader>ws", panes.split_down, "水平分屏")
       map("n", "<leader>wv", panes.split_right, "垂直分屏")
